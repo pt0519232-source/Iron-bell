@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>Iron Bell — 3D Underground Fighting Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cinzel:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold: #f4c663;
+      --gold-dim: rgba(226, 182, 96, 0.45);
+      --bg: #0c090b;
+      --panel: rgba(20, 15, 19, 0.94);
+      --text: #f7efe1;
+      --muted: #cbbda4;
+      --crimson: #c8312b;
+      --font-display: 'Cinzel', Georgia, serif;
+      --font-cond: 'Barlow Condensed', sans-serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text); font-family: var(--font-body);
+      touch-action: none;
+    }
+    #app {
+      position: fixed; inset: 0; width: 100vw; height: 100vh; overflow: hidden;
+      background: var(--bg); transform-origin: center center;
+    }
+    #app.force-landscape {
+      width: 100vh; height: 100vw; left: 50%; top: 50%;
+      transform: translate(-50%, -50%) rotate(90deg);
+    }
+    #canvas-host { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .hidden { display: none !important; }
+    .overlay { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+    .pe-auto { pointer-events: auto; }
+    button { font-family: inherit; cursor: pointer; color: inherit; }
+    .btn-gold {
+      background: linear-gradient(180deg, #e0aa42, #b87b22 55%, #875214);
+      border: 2px solid #ffe29b; color: #1a1106; font-weight: 800;
+      letter-spacing: 0.14em; font-family: var(--font-display);
+      box-shadow: 0 10px 26px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,248,220,0.6);
+      border-radius: 10px;
+    }
+    .btn-gold:active { transform: scale(0.97); }
+    .btn-dark {
+      background: var(--panel); border: 1px solid var(--gold-dim);
+      color: var(--text); border-radius: 10px; font-weight: 700; letter-spacing: 0.12em;
+    }
+    .btn-dark:hover { border-color: var(--gold); }
+    .btn-red {
+      background: linear-gradient(180deg, #d8473a, #98231c);
+      border: 1px solid #f7ca70; color: #fff9ee; font-weight: 800;
+      letter-spacing: 0.14em; border-radius: 8px;
+    }
+    .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 18px; }
+    .brand-title {
+      font-family: var(--font-display); font-size: clamp(22px, 3.6vw, 40px);
+      font-weight: 900; letter-spacing: 0.14em; color: #fcf4e6; line-height: 1;
+      text-shadow: 0 6px 20px rgba(0,0,0,0.9);
+    }
+    .brand-sub { font-size: 10px; letter-spacing: 0.22em; color: var(--gold); font-weight: 700; margin-top: 4px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+      border-radius: 9px; background: var(--panel); border: 1px solid var(--gold-dim);
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .chip-gold { border-color: rgba(244,198,99,0.75); color: #ffd87a; }
+    .bottom-bar {
+      position: absolute; inset-inline: 0; bottom: 0; padding: 14px 18px 18px;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .menu-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .modal-bg {
+      position: absolute; inset: 0; z-index: 25; background: rgba(12,9,11,0.92);
+      display: flex; flex-direction: column; padding: 16px 20px; pointer-events: auto;
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-bottom: 10px; border-bottom: 1px solid rgba(226,182,96,0.32);
+    }
+    .modal-head h2 { margin: 0; font-family: var(--font-display); font-size: clamp(20px, 2.8vw, 28px); letter-spacing: 0.08em; color: #fff7e8; }
+    .close-btn { width: 36px; height: 36px; border-radius: 8px; background: #1c151b; border: 1px solid var(--gold-dim); font-size: 18px; font-weight: 700; }
+    .modes-grid {
+      flex: 1; overflow-y: auto; padding: 16px 0;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-content: start;
+    }
+    @media (max-width: 960px) { .modes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .mode-card {
+      background: #151014; border: 1px solid rgba(226,182,96,0.28); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .mode-card.active { border-color: var(--gold); background: #21171b; box-shadow: 0 0 0 1px rgba(244,198,99,0.45); }
+    .mode-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 9px; font-weight: 800; letter-spacing: 0.1em; color: #181007; }
+    .mode-card h3 { margin: 8px 0 3px; font-family: var(--font-cond); font-size: 19px; color: #fff6e5; }
+    .mode-card p { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .store-grid {
+      flex: 1; overflow-y: auto; padding: 12px 2px;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; align-content: start;
+    }
+    @media (max-width: 780px) { .store-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 480px) { .store-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .fighter-card {
+      background: #140f13; border: 1px solid rgba(255,255,255,0.14); border-radius: 12px;
+      overflow: hidden; text-align: left; padding: 0; display: flex; flex-direction: column;
+    }
+    .fighter-card.unlocked { border-color: rgba(226,182,96,0.38); background: #181216; }
+    .fighter-card.equipped { border-color: var(--gold); background: #22181a; box-shadow: 0 0 0 1px rgba(244,198,99,0.55); }
+    .fighter-card.affordable { border-color: rgba(242,196,100,0.75); }
+    .portrait-wrap { position: relative; aspect-ratio: 5 / 6; width: 100%; background: #0a0709; overflow: hidden; }
+    .portrait-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+    .fighter-card.locked .portrait-wrap img { filter: brightness(0.56) saturate(0.58); }
+    .rank-tag { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,0.76); border: 1px solid rgba(255,255,255,0.16); border-radius: 4px; padding: 2px 5px; font-size: 9px; font-weight: 800; color: #e6c788; }
+    .eq-tag { position: absolute; top: 6px; right: 6px; background: var(--gold); color: #1a1106; border-radius: 4px; padding: 2px 6px; font-size: 9px; font-weight: 800; }
+    .lock-row { position: absolute; inset-inline: 6px; bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+    .padlock { width: 26px; height: 26px; border-radius: 50%; background: rgba(18,14,11,0.92); border: 1px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .price-tag { background: rgba(18,14,11,0.92); border: 1px solid rgba(245,199,93,0.75); border-radius: 5px; padding: 2px 6px; font-size: 10px; font-weight: 800; color: #ffd56e; }
+    .card-body { padding: 8px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
+    .card-name { font-family: var(--font-cond); font-size: 16px; font-weight: 800; color: #fff6e5; line-height: 1; }
+    .card-title { font-size: 10px; color: #c7b698; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stat { display: flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 700; color: #cfc0a6; }
+    .stat-track { flex: 1; display: flex; gap: 2px; }
+    .stat-pip { height: 4px; flex: 1; background: rgba(255,255,255,0.12); border-radius: 1px; }
+    .stat-pip.on { background: #ebb958; }
+    .card-foot { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 4px; font-size: 9px; font-weight: 800; letter-spacing: 0.08em; }
+    .notice { margin-top: 8px; padding: 6px 12px; border-radius: 8px; background: #241b17; border: 1px solid rgba(242,196,100,0.6); font-size: 12px; font-weight: 700; color: #ffe8ad; text-align: center; }
+    .center-modal { position: absolute; inset: 0; z-index: 35; background: rgba(0,0,0,0.82); display: flex; align-items: center; justify-content: center; padding: 18px; pointer-events: auto; }
+    .card-dialog { width: 100%; max-width: 390px; background: #181216; border: 1px solid rgba(230,185,96,0.72); border-radius: 14px; padding: 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.85); }
+    .hud-top { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; max-width: 1280px; margin: 0 auto; }
+    .hud-side { flex: 1; min-width: 0; }
+    .hud-meta { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 4px; }
+    .hud-name { font-family: var(--font-cond); font-size: clamp(16px, 2.2vw, 22px); font-weight: 800; color: #fff7e8; }
+    .pips { display: flex; gap: 5px; }
+    .pip { width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid rgba(169,141,89,0.55); background: rgba(23,18,23,0.85); }
+    .pip.on { background: var(--gold); border-color: #fff6da; box-shadow: 0 0 8px rgba(244,198,96,0.75); }
+    .hp-bar { position: relative; height: 18px; background: rgba(18,13,19,0.94); border: 1px solid rgba(232,190,104,0.82); border-radius: 2px; overflow: hidden; }
+    .hp-trail, .hp-fill { position: absolute; top: 0; bottom: 0; transition: width 0.12s linear; }
+    .hp-p1 .hp-trail, .hp-p1 .hp-fill { right: 0; }
+    .hp-p2 .hp-trail, .hp-p2 .hp-fill { left: 0; }
+    .hp-trail { background: linear-gradient(90deg, #fff6e0, #d94538); }
+    .hp-p1 .hp-fill { background: linear-gradient(270deg, #f06652, #c8312b, #8e1b1d); }
+    .hp-p2 .hp-fill { background: linear-gradient(90deg, #2c6f7a, #40929d, #63bdc6); }
+    .hp-num { position: absolute; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 800; text-shadow: 0 1px 3px #000; }
+    .hp-p1 .hp-num { left: 6px; }
+    .hp-p2 .hp-num { right: 6px; }
+    .en-bar { margin-top: 4px; width: 64%; height: 7px; background: rgba(18,13,19,0.92); border: 1px solid rgba(214,174,94,0.55); border-radius: 2px; overflow: hidden; }
+    .en-p1 { margin-left: auto; }
+    .en-fill { height: 100%; background: linear-gradient(90deg, #3f9188, #7de0cf); }
+    .en-fill.ready { background: linear-gradient(90deg, #d98524, #f4bf4e, #fff0a6); }
+    .timer-box { min-width: 72px; padding: 6px 10px; border-radius: 8px; background: rgba(25,18,22,0.95); border: 1px solid rgba(232,190,104,0.82); text-align: center; }
+    .timer-val { font-family: var(--font-cond); font-size: 28px; font-weight: 800; line-height: 1; }
+    .timer-sub { font-size: 9px; letter-spacing: 0.1em; color: #e8ca90; font-weight: 700; margin-top: 2px; }
+    .callout { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; z-index: 15; }
+    .callout-main { font-family: var(--font-display); font-size: clamp(36px, 7vw, 68px); font-weight: 900; letter-spacing: 0.14em; color: var(--gold); text-shadow: 0 6px 24px #000; }
+    .callout-sub { font-family: var(--font-cond); font-size: 20px; letter-spacing: 0.2em; color: #fff5e2; text-shadow: 0 3px 12px #000; }
+    .pop { position: absolute; pointer-events: none; z-index: 18; font-family: var(--font-cond); font-weight: 900; font-size: 28px; text-shadow: 0 3px 10px #000; transform: translate(-50%, -50%); animation: popUp 0.72s ease-out forwards; }
+    @keyframes popUp {
+      0% { opacity: 0; transform: translate(-50%, -40%) scale(0.7); }
+      20% { opacity: 1; transform: translate(-50%, -70%) scale(1.12); }
+      100% { opacity: 0; transform: translate(-50%, -140%) scale(0.92); }
+    }
+    .ctrl-wrap { position: fixed; z-index: 16; pointer-events: auto; touch-action: none; }
+    .ctrl-wrap.editing { outline: 2px dashed var(--gold); border-radius: 14px; padding: 3px; cursor: grab; }
+    .dpad { display: grid; grid-template-columns: repeat(3, 42px); gap: 4px; }
+    .pad-btn { width: 42px; height: 42px; border-radius: 50%; background: rgba(22,17,23,0.78); border: 1px solid rgba(230,189,107,0.58); font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .pad-btn:active, .act-btn:active { background: rgba(226,180,90,0.45); transform: scale(0.94); }
+    .act-btn { min-width: 74px; height: 46px; padding: 0 10px; border-radius: 12px; font-family: var(--font-cond); font-weight: 800; font-size: 13px; letter-spacing: 0.08em; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(34,26,24,0.82); border: 1px solid rgba(232,195,118,0.7); box-shadow: 0 6px 16px rgba(0,0,0,0.55); }
+    .act-heavy { background: rgba(125,35,29,0.86); border-color: rgba(242,192,107,0.8); }
+    .act-parry { background: rgba(31,59,70,0.86); border-color: rgba(132,205,212,0.75); }
+    .act-spec.ready { background: rgba(201,136,36,0.92); border-color: #fff0b8; box-shadow: 0 0 18px rgba(244,193,82,0.72); }
+    .toolbar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 40; background: rgba(22,16,21,0.96); border: 1px solid var(--gold); border-radius: 12px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11px; max-width: 96vw; }
+    .toolbar input[type=range] { width: 82px; accent-color: #eab958; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="canvas-host"></div>
+
+    <div id="screen-title" class="overlay">
+      <div class="topbar pe-auto">
+        <div>
+          <div class="brand-title">IRON BELL</div>
+          <div class="brand-sub">UNDERGROUND FIGHT CLUB</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+          <button id="btn-top-fighter" class="chip" type="button">
+            <img id="top-fighter-img" alt="" style="width:28px;height:32px;object-fit:cover;object-position:top;border-radius:4px;border:1px solid var(--gold-dim);" />
+            <span id="top-fighter-name">Kaze</span>
+          </button>
+          <div class="chip chip-gold">&#129689; <span id="top-coins">0</span></div>
+          <button id="btn-landscape" class="chip chip-gold" type="button">&#9974; FULLSCREEN LANDSCAPE</button>
+          <button id="btn-mute-title" class="chip" type="button">&#128266;</button>
+        </div>
+      </div>
+      <div class="bottom-bar pe-auto">
+        <div class="chip" style="font-size:11px;color:var(--muted);">
+          Win any match to earn <strong style="color:var(--gold);">+250 Coins</strong>
+        </div>
+        <div class="menu-actions">
+          <button id="btn-about" class="btn-dark" style="padding:12px 20px;font-size:13px;" type="button">ABOUT</button>
+          <button id="btn-store" class="btn-dark" style="padding:12px 24px;font-size:14px;border-color:rgba(244,198,99,0.75);" type="button">STORE</button>
+          <button id="btn-play-games" class="btn-gold" style="padding:14px 32px;font-size:16px;" type="button">&#9654; PLAY GAMES</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-modes" class="modal-bg hidden">
+      <div class="modal-head">
+        <div>
+          <div class="brand-sub" style="margin:0;">SELECT COMBAT MODE</div>
+          <h2>PLAY GAMES</h2>
+        </div>
+        <button id="close-modes" class="close-btn" type="button">&times;</button>
+      </div>
+      <div id="modes-grid" class="modes-grid"></div>
+    </div>
+
+    <div id="modal-store" class="modal-bg hidden">
+      <div class="modal-head">
+        <div>
+          <div class="brand-sub" style="margin:0;">10 HUMANOID FIGHTERS · +250 COINS PER WIN</div>
+          <h2>FIGHTER STORE</h2>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="chip chip-gold">&#129689; <span id="store-coins">0</span></div>
+          <button id="close-store" class="close-btn" type="button">&times;</button>
+        </div>
+      </div>
+      <div id="store-notice" class="notice hidden"></div>
+      <div id="store-grid" class="store-grid"></div>
+    </div>
+
+    <div id="modal-about" class="center-modal hidden">
+      <div class="card-dialog">
+        <div class="brand-title" style="font-size:30px;">IRON BELL</div>
+        <div class="brand-sub">VERSION 2.1 · LANDSCAPE EDITION</div>
+        <div style="margin:16px 0;padding:14px 0;border-block:1px solid rgba(226,182,96,0.28);">
+          <div style="font-size:10px;letter-spacing:0.2em;color:var(--muted);">CREATOR</div>
+          <div style="font-family:var(--font-display);font-size:22px;font-weight:800;color:#fff6e5;margin-top:4px;">Developed by Prateek</div>
+        </div>
+        <p style="font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 18px;">
+          Widescreen 3D underground martial arts game with rigged PBR humanoid fighters, 5 combat modes including Katana Duels, live 3D rendered Store portraits, and customizable touch controls.
+        </p>
+        <button id="close-about" class="btn-gold" style="width:100%;padding:11px;font-size:13px;" type="button">CLOSE</button>
+      </div>
+    </div>
+
+    <div id="modal-unlock" class="center-modal hidden">
+      <div class="card-dialog" style="display:flex;align-items:center;gap:16px;text-align:left;max-width:430px;">
+        <img id="unlock-img" alt="" style="width:108px;height:132px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--gold);" />
+        <div style="flex:1;">
+          <div class="brand-sub" style="margin:0;">UNLOCK FIGHTER</div>
+          <div id="unlock-name" style="font-family:var(--font-display);font-size:24px;font-weight:800;"></div>
+          <div id="unlock-title" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
+          <div id="unlock-price" class="chip chip-gold" style="padding:4px 10px;font-size:12px;"></div>
+          <div style="display:flex;gap:8px;margin-top:14px;">
+            <button id="confirm-unlock" class="btn-gold" style="flex:1;padding:9px;font-size:11px;" type="button">UNLOCK</button>
+            <button id="cancel-unlock" class="btn-dark" style="padding:9px 12px;font-size:11px;" type="button">CANCEL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-hud" class="overlay hidden">
+      <div class="hud-top">
+        <div class="hud-side hp-p1">
+          <div class="hud-meta"><span id="hud-p1-name" class="hud-name">Kaze</span><div id="hud-p1-pips" class="pips"></div></div>
+          <div class="hp-bar"><div id="hud-p1-trail" class="hp-trail" style="width:100%"></div><div id="hud-p1-fill" class="hp-fill" style="width:100%"></div><span id="hud-p1-hp" class="hp-num">1000</span></div>
+          <div class="en-bar en-p1"><div id="hud-p1-en" class="en-fill" style="width:25%"></div></div>
+        </div>
+        <div class="timer-box"><div id="hud-timer" class="timer-val">99</div><div id="hud-round" class="timer-sub">B1/3 · R1</div></div>
+        <div class="hud-side hp-p2">
+          <div class="hud-meta"><div id="hud-p2-pips" class="pips"></div><span id="hud-p2-name" class="hud-name">Akira</span></div>
+          <div class="hp-bar"><div id="hud-p2-trail" class="hp-trail" style="width:100%"></div><div id="hud-p2-fill" class="hp-fill" style="width:100%"></div><span id="hud-p2-hp" class="hp-num">1060</span></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin
